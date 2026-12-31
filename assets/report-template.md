@@ -8,7 +8,7 @@
 | 发布范围与目标平台 | {中国大陆公众 / 仅内网 / 仅海外}；{自建站点 / 微信小程序 / App Store / ...} |
 | 报告日期 | {YYYY-MM-DD} |
 | **法规来源核验日期** | {YYYY-MM-DD}（全部依据均取自官方原文，见附录 A） |
-| 扫描基线 | `{scan-YYYY-MM-DD.json}` |
+| 证据包基线 | `{docs/compliance/evidence-YYYY-MM-DD/target-profile.md}`；`{scan.json}` / `{code-audit.json}` / `{site-probe.json}` / `{filing.json}` |
 | 评估结论 | **{No-Go（不得上线） / 附条件上线 / Go（可上线）}** |
 
 > 本报告为工程合规自查与风险提示，不构成法律意见。涉及新闻、出版、游戏、宗教、直播、金融、医疗、面向公众的生成式 AI 等强监管场景，须由法务/合规负责人复核。
@@ -41,6 +41,20 @@
 | 数据出境情况 | {} | {} |
 
 **保守假设清单**（若上下文缺项）：{逐条列出；用户确认后需重评}
+
+### 2.1 审查对象画像与主动取证
+
+| 维度 | 取证结果 | 证据来源 |
+|---|---|---|
+| 技术栈 / 产品形态 | {} | `code-audit.json` / `scan.json` |
+| 功能模块画像 | {}（注册/UGC/支付/AI/直播/出境等） | `code-audit.json` |
+| 第三方 SDK 清单 | {} | `code-audit.json` |
+| 个人信息 / 敏感权限 API | {}（列关键调用与文件行号） | `code-audit.json` |
+| 外联域名与境外云线索 | {} | `code-audit.json` |
+| 隐私政策要素覆盖 | {} / 7 | `code-audit.json` |
+| 线上站点探测（如适用） | DNS / TLS / 缺失安全响应头 / Cookie 属性 | `site-probe.json` |
+| 页面声明备案号及官方链接 | ICP：{}；公安网备：{}；算法备案：{}；链接：{} | `site-probe.json` |
+| 官方备案系统核验状态 | {}（未导入官方查询结果须写「待官方核验」） | `filing.json` + 官方系统截图 |
 
 ---
 

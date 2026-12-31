@@ -1,6 +1,6 @@
 ---
 name: pre-launch-compliance-audit
-description: 面向中国大陆公开发布的代码、网站、Web 应用、App、小程序、桌面软件或 SaaS 的上线前合规与安全审查。当用户在"上线、发布、部署、上架、提审、发版、推正式环境、go-live、launch"之前，或要求"上线前风险报告、合规审查、备案/许可判定、隐私政策与 SDK 检查、AI 标识与算法备案核查、运营期合规义务"时使用本技能。先按产品形态与功能触发式判定适用法规，再静态扫描项目证据，输出按 P0/P1/P2 分级的《上线前合规与安全风险报告》，含可行修改方案、Go/No-Go 上线闸门结论和持续运营义务清单。Use before any public release of a website, App, mini program, software, or SaaS in mainland China.
+description: 面向中国大陆公开发布的代码、网站、Web 应用、App、小程序、桌面软件或 SaaS 的上线前合规与安全审查。当用户在"上线、发布、部署、上架、提审、发版、推正式环境、go-live、launch"之前，或要求"上线前风险报告、合规审查、备案/许可判定、隐私政策与 SDK 检查、AI 标识与算法备案核查、运营期合规义务、网站检测、代码审查、备案查询"时使用本技能。先按产品形态与功能触发式判定适用法规，再结合只读静态扫描、深度代码证据提取、网站主动探测与官方备案核验助手收集审查对象画像，输出按 P0/P1/P2 分级的《上线前合规与安全风险报告》，含可行修改方案、Go/No-Go 上线闸门结论和持续运营义务清单。Use before any public release of a website, App, mini program, software, or SaaS in mainland China.
 agent_created: true
 ---
 
@@ -33,19 +33,35 @@ agent_created: true
 | 数据情况  | 收集哪些个人信息与敏感个人信息、是否含人脸/位置/通讯录、是否向第三方 SDK 共享、是否向境外传输或境外可访问                       |
 | 目标平台  | 自建站点、微信小程序、Apple App Store、Google Play、国内安卓商店、企业应用市场                           |
 
-### Step 1｜静态扫描取证
+### Step 1｜主动取证与审查对象画像
 
-运行只读扫描脚本（不修改、不删除任何文件）：
+**一键收集完整证据包**（推荐，需同时看代码与线上站点时）：
 
 ```bash
-python "<SKILL_DIR>/scripts/scan_project.py" "<PROJECT_ROOT>" --out "<PROJECT_ROOT>/docs/compliance/scan-<YYYY-MM-DD>.json"
+python "<SKILL_DIR>/scripts/collect_evidence.py" "<PROJECT_ROOT>" \
+  [--url "https://待审查域名"] [--app-name "应用名"] [--entity "主体名称"] \
+  [--official-result "<从官方系统保存的查询结果.html|json|txt>"]
 ```
 
-读取输出的 JSON / Markdown 摘要。脚本只做线索发现，命中的每一项都要人工或代码复核后才能写入报告；未命中不代表合规。
+输出到 `<PROJECT_ROOT>/docs/compliance/evidence-YYYY-MM-DD/`，包含 `target-profile.md`（审查对象画像）、`bundle.json`、`scan.json`、`code-audit.json`、`site-probe.json`（有 `--url` 时）、`filing.json`。**只写证据目录，不修改业务代码。**
+
+也可按需单独运行下列只读工具：
+
+| 工具 | 用途 | 命令 |
+|---|---|---|
+| `scan_project.py` | 快速静态线索扫描（凭证、HTTP、权限、SDK/AI/UGC 信号、缺失标识） | `python "<SKILL_DIR>/scripts/scan_project.py" "<PROJECT_ROOT>" --out "<OUT>/scan.json"` |
+| `audit_code.py` | 深度代码证据画像：敏感个人信息 API、SDK 清单、外联域名/境外云线索、隐私政策要素覆盖、AI 标识实现、同意义务、未成年人/举报入口、备案号声明 | `python "<SKILL_DIR>/scripts/audit_code.py" "<PROJECT_ROOT>" --out "<OUT>/code-audit.json"` |
+| `probe_site.py` | 单目标网站主动探测：DNS、TLS 证书、重定向、安全响应头与 Cookie 属性、首页备案号及官方链接、隐私/协议/举报/AI 标识线索、robots/sitemap | `python "<SKILL_DIR>/scripts/probe_site.py" "<URL>" --out "<OUT>/site-probe.json"` |
+| `check_filing.py` | 官方备案核验助手：编号格式与页面声明一致性比对、导入官方查询结果、生成三大官方系统查询入口 | `python "<SKILL_DIR>/scripts/check_filing.py" --site-json "<OUT>/site-probe.json" --official-result "<官方结果文件>" --out "<OUT>/filing.json"` |
+
+**主动探测安全边界（硬约束）**：
+- 网站探测仅针对**用户明确授权的目标 URL**，单目标、只读、有超时与体积上限；禁止全站爬取、目录爆破、绕过登录/验证码、采集用户数据或对其他站点发起请求。
+- 备案查询**只使用官方系统**（`beian.miit.gov.cn`、`beian.mps.gov.cn`、`beian.cac.gov.cn`）或用户从官方系统导出的结果；**禁止调用第三方 ICP/WHOIS/备案查询站**，也不得凭经验推断备案状态。
+- 所有脚本只做线索发现，命中的每一项都要人工或代码复核后才能写入报告；未命中不代表合规。无官方查询结果一律标「待官方核验」，不得作为 P0 阻断依据。
 
 ### Step 2｜深度核查
 
-按 `references/review-checklists.md` 逐项核对命中领域。重点动作：
+先读 Step 1 生成的 `target-profile.md` 建立"审查对象画像"（技术栈/形态、功能开关、SDK 与外联域名、个人信息 API、页面备案声明、线上安全基线），再按 `references/review-checklists.md` 逐项核对命中领域。重点动作：
 
 - 读页面模板/构建产物，确认页脚 ICP 备案号、公安联网备案号、许可证编号、隐私政策与用户协议入口是否真实可见且可点击。
 - 读 `package.json` / `Podfile` / `build.gradle` / `requirements.txt` / `AndroidManifest.xml` / `Info.plist` / `app.json`，核对第三方 SDK、权限声明与必要性。
@@ -55,7 +71,7 @@ python "<SKILL_DIR>/scripts/scan_project.py" "<PROJECT_ROOT>" --out "<PROJECT_RO
 
 ### Step 3｜法规映射与时效核验
 
-读取 `references/regulation-catalog.md` 的"触发矩阵"，生成"命中法规表"（法规名、现行状态与版本、**官方原文链接**、命中原因、对应义务、证据状态）。对命中的关键法规用 WebSearch 限定官方域名（如 `site:cac.gov.cn`、`site:gov.cn`）做一次时效核验，标注核验日期。目录未收录的法规必须先检索到官方原文链接才纳入报告。
+读取 `references/regulation-catalog.md` 的"触发矩阵"，生成"命中法规表"（法规名、现行状态与版本、**官方原文链接**、命中原因、对应义务、证据状态）。对命中的关键法规用 WebSearch 限定官方域名（如 `site:cac.gov.cn`、`site:gov.cn`）做一次时效核验，标注核验日期。目录未收录的法规必须先检索到官方原文链接才纳入报告。备案状态须按 `references/regulation-catalog.md` 第八节的三大官方系统核验并留存截图/回执，`filing.json` 中「待官方核验」项不得写成已合规。
 
 ### Step 4｜风险定级与方案设计
 
@@ -87,14 +103,19 @@ python "<SKILL_DIR>/scripts/scan_project.py" "<PROJECT_ROOT>" --out "<PROJECT_RO
 
 ## 资源索引
 
-- `references/regulation-catalog.md`：按触发条件组织的法规清单与现行状态（基准日 2026-12-31），含已废止、征求意见稿、需配套引用的条目。
-- `references/review-checklists.md`：分领域的核查动作、代码检索线索与修复范式。
-- `assets/report-template.md`：报告模板，复制后填写。
-- `scripts/scan_project.py`：只读项目静态扫描脚本，输出 JSON 与 Markdown 摘要。
+- `references/regulation-catalog.md`：按触发条件组织的法规清单与现行状态（基准日 2026-12-31），含已废止、征求意见稿、需配套引用的条目，以及第八节官方备案查询系统清单。
+- `references/review-checklists.md`：分领域的核查动作、代码检索线索与修复范式（第 0 节说明证据工具用法）。
+- `assets/report-template.md`：报告模板，复制后填写（含「审查对象画像与主动取证」小节）。
+- `scripts/collect_evidence.py`：一键证据包编排，生成 `target-profile.md` 与各工具 JSON。
+- `scripts/scan_project.py`：快速只读静态扫描。
+- `scripts/audit_code.py`：深度代码证据提取（敏感 API、SDK、外联域名、隐私政策要素、AI 标识、备案号声明）。
+- `scripts/probe_site.py`：单目标网站只读主动探测（DNS/TLS/响应头/页面标识与链接）。
+- `scripts/check_filing.py`：官方备案系统核验助手（仅官方来源，导入官方查询结果做一致性比对）。
 
 ## 输出质量自检
 
 - [ ] **全部法规依据均附官方原文链接与核验日期；无任何百科/新闻转载/自媒体/律所文章作为依据；无官方出处者标"待官方核验"且不作 P0**
+- [ ] 主动探测仅针对授权目标、未爬取/爆破/绕过；备案核验仅用三大官方系统，未引用第三方查询站
 - [ ] 未堆砌无关法规；命中法规均已说明命中原因与证据状态
 - [ ] 每一条"已合规"都有可追溯的文件/代码/页面证据；无证据项标"待确认"
 - [ ] 法规版本与时效已核验并写明日期；已废止/草案未被当作现行强制依据

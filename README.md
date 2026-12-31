@@ -20,8 +20,35 @@
 ├── assets/
 │   └── report-template.md            # 《上线前合规与安全风险报告》模板
 └── scripts/
-    └── scan_project.py               # 纯标准库、只读项目静态扫描脚本
+    ├── collect_evidence.py           # 一键证据包编排，生成 target-profile.md 审查对象画像
+    ├── scan_project.py               # 快速只读静态扫描（凭证/HTTP/权限/SDK/AI/UGC 线索）
+    ├── audit_code.py                 # 深度代码证据提取（敏感 API/SDK/外联域名/隐私要素/AI 标识）
+    ├── probe_site.py                 # 单目标网站只读主动探测（DNS/TLS/响应头/页面标识）
+    └── check_filing.py               # 官方备案核验助手（仅三大官方系统，导入官方结果比对）
 ```
+
+### 主动取证工具说明
+
+| 工具 | 主动收集内容 | 边界 |
+|---|---|---|
+| `collect_evidence.py` | 一键运行全部工具并输出 `docs/compliance/evidence-YYYY-MM-DD/target-profile.md` 与各 JSON | 只写证据目录，不改业务代码 |
+| `audit_code.py` | 敏感个人信息 API 调用、第三方 SDK 清单、外联主机与境外云线索、隐私政策要素覆盖、AI 标识实现、同意机制、未成年人/举报入口、备案号声明 | 启发式正则，需人工复核 |
+| `probe_site.py` | DNS、TLS 证书、重定向、安全响应头、Cookie 属性、首页备案号及官方链接、隐私/协议/举报/AI 标识入口、robots/sitemap | 仅授权单目标、只读、不爬取/爆破/绕过登录验证码 |
+| `check_filing.py` | 备案号格式与页面声明一致性、导入官方查询结果做比对、生成官方查询入口 | **仅官方系统** `beian.miit.gov.cn`、`beian.mps.gov.cn`、`beian.cac.gov.cn`；禁止第三方备案查询站；无官方证据一律标「待官方核验」 |
+
+一键收集证据：
+
+```bash
+python scripts/collect_evidence.py "<PROJECT_ROOT>" --url "https://your-site.example"
+```
+
+导入官方查询结果做一致性比对：
+
+```bash
+python scripts/check_filing.py --site-json "<OUT>/site-probe.json" --official-result "<官方查询结果.html|json|txt>"
+```
+
+> 官方备案系统公开查询通常需验证码或登录，请人工查询并保存官方结果页/截图后导入；本工具不会绕过验证，也不推断备案状态。
 
 ## 安装（跨客户端通用）
 
@@ -66,11 +93,13 @@ git -C pre-launch-compliance-audit pull
 
 或显式调用技能（以客户端支持的语法为准，如 `@skill:pre-launch-compliance-audit`）。触发词包括：上线、发布、部署、上架、提审、发版、推正式环境、go-live、launch、上线前风险报告、合规审查、备案/许可判定等。
 
-也可单独运行只读扫描脚本做线索发现（不修改业务代码）：
+可在审查前先一键收集证据（不修改业务代码）：
 
 ```bash
-python scripts/scan_project.py "<PROJECT_ROOT>" --out "<PROJECT_ROOT>/docs/compliance/scan-YYYY-MM-DD.json"
+python scripts/collect_evidence.py "<PROJECT_ROOT>" --url "https://your-site.example"
 ```
+
+输出内容中新增「审查对象画像与主动取证」小节，汇总技术栈、功能、SDK、外联域名、敏感 API、页面备案声明与线上安全基线。
 
 ## 输出内容
 

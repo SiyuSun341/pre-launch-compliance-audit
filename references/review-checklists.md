@@ -4,6 +4,20 @@
 
 ---
 
+## 0. 主动信息收集与审查对象画像（先做，再做 A–H）
+
+| 工具 | 主动收集什么 | 输出到报告的哪里 |
+|---|---|---|
+| `scripts/collect_evidence.py` | 一键运行下列工具并汇总 `target-profile.md` | 第 2 节上线上下文、第 2.1 节画像 |
+| `scripts/scan_project.py` | 快速静态线索：凭证、明文 HTTP、调试开关、权限、SDK/AI/UGC 信号、缺失备案与隐私政策 | 风险清单证据位置 |
+| `scripts/audit_code.py` | 敏感个人信息 API 调用、第三方 SDK 清单、外联主机与境外云线索、隐私政策要素覆盖、AI 标识实现、同意机制、未成年人/举报入口、备案号声明 | 第 2.1 节画像；C/E 节核查证据 |
+| `scripts/probe_site.py` | 单目标 DNS、TLS 证书、重定向链、安全响应头、Cookie 属性、首页 ICP/公安网备/算法备案号及官方链接、隐私/协议/举报/AI 标识入口、robots/sitemap | 第 2.1 节画像；A 与 G 节核查证据 |
+| `scripts/check_filing.py` | 编号格式与页面声明一致性比对、导入官方查询结果、生成官方查询入口清单 | A 节准入核验；第 6 节待人工确认清单 |
+
+**使用前提**：仅对已授权目标运行 `probe_site.py`；备案查询只走 `beian.miit.gov.cn`、`beian.mps.gov.cn`、`beian.cac.gov.cn`，禁止第三方备案/WHOIS 查询站；无官方查询结果一律记「待官方核验」。
+
+---
+
 ## A. 准入、备案与显著标识
 
 | 核查项 | 怎么查（证据） | 怎么改（可行方案） | 依据 |
